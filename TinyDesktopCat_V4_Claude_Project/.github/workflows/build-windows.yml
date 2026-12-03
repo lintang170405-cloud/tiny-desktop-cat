@@ -5,9 +5,15 @@ on:
     branches: [main, master]
   workflow_dispatch:
 
+env:
+  APP_DIR: TinyDesktopCat_V4_Claude_Project
+
 jobs:
   build:
     runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: ${{ env.APP_DIR }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -16,6 +22,14 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+
+      - name: Cek file project
+        shell: pwsh
+        run: |
+          Get-ChildItem -Force | Select-Object Name, Length
+          foreach ($f in 'desktop_cat.py','assets_bundle.zip','cat.ico','installer.iss','requirements.txt') {
+            if (-not (Test-Path $f)) { throw "File tidak ditemukan di folder project: $f" }
+          }
 
       - name: Install dependencies
         shell: pwsh
@@ -62,5 +76,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: TinyDesktopCat_Setup_v4.exe
-          path: output/TinyDesktopCat_Setup_v4.exe
+          path: ${{ env.APP_DIR }}/output/TinyDesktopCat_Setup_v4.exe
           if-no-files-found: error
