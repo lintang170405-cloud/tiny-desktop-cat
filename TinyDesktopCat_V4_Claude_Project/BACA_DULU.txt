@@ -1,4 +1,0 @@
-UPLOAD ZIP INI KE CLAUDE.
-Project dibuat ringkas: semua sprite ada dalam assets_bundle.zip.
-Buka CLAUDE_PROMPT.md dan tempel prompt tersebut di Claude.
-Tidak ada file BAT atau VBS dalam project ini.
