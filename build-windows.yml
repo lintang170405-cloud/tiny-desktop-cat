@@ -1,0 +1,58 @@
+name: Build Tiny Desktop Cat Setup
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows-installer:
+    runs-on: windows-latest
+    steps:
+      - name: Get project files
+        uses: actions/checkout@v4
+
+      - name: Set up Python on cloud builder only
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install build dependencies
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install pillow pyinstaller
+
+      - name: Build desktop pet executable
+        shell: pwsh
+        run: |
+          pyinstaller --noconfirm --clean --onefile --windowed `
+            --name TinyDesktopCat `
+            --icon cat.ico `
+            --add-data "assets_bundle.zip;." `
+            desktop_cat.py
+          if ($LASTEXITCODE -ne 0) { throw "PyInstaller failed." }
+          if (-not (Test-Path "dist\TinyDesktopCat.exe")) { throw "App EXE not found." }
+
+      - name: Install Inno Setup on cloud runner
+        shell: pwsh
+        run: |
+          choco install innosetup --yes --no-progress
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup installation failed." }
+
+      - name: Build normal Windows Setup EXE
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { throw "ISCC.exe not found." }
+          & $iscc "installer.iss"
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup compilation failed." }
+          if (-not (Test-Path "output\TinyDesktopCat_Setup_v4.exe")) { throw "Setup EXE not found." }
+
+      - name: Upload installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: TinyDesktopCat-Setup-v4
+          path: output/TinyDesktopCat_Setup_v4.exe
+          if-no-files-found: error
